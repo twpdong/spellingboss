@@ -1,0 +1,19 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body, #root { height: 100%; }
+body {
+  font-family: 'Inter', system-ui, sans-serif;
+  background: radial-gradient(ellipse at top, #1e293b 0%, #0b1120 60%);
+  min-height: 100dvh;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Clean input focus ring */
+input:focus { outline: none; }
+
+/* Disable iOS zoom on input */
+@media (max-width: 640px) {
+  input, textarea, select { font-size: 16px; }
+}
