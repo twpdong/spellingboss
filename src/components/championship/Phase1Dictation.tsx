@@ -5,6 +5,9 @@ import { useTimer } from '../../hooks/useTimer';
 import { isCorrect } from '../../utils/scoring';
 import { Timer } from '../shared/Timer';
 import { AudioButton } from '../shared/AudioButton';
+import { AccentChip } from '../shared/AccentChip';
+import { useAccent } from '../../context/AccentContext';
+import type { Accent } from '../../data/audioManifest';
 
 interface Props {
   onExit: () => void;
@@ -17,19 +20,23 @@ const WORD_SECONDS = 20;
 
 export function Phase1Dictation({ onExit, wordCount = 12 }: Props) {
   const { supported, speakSequence, cancel } = useSpeech();
+  const { resolve } = useAccent();
   const words = useMemo(() => shuffleArray(phase1Bank).slice(0, wordCount), [wordCount]);
   const [idx, setIdx] = useState(0);
   const [input, setInput] = useState('');
   const [results, setResults] = useState<Result[]>([]);
   const [phase, setPhase] = useState<'reading' | 'answer' | 'reveal' | 'done'>('reading');
   const [lastCorrect, setLastCorrect] = useState<boolean | null>(null);
+  const [playingAccent, setPlayingAccent] = useState<Accent | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const current = words[idx];
 
   const readAloud = async (w: ChampionshipWord) => {
     setPhase('reading');
-    await speakSequence([w.word, 500, w.word, 1000, w.exampleSentence, 500, w.exampleSentence]);
+    const accent = resolve();
+    setPlayingAccent(accent);
+    await speakSequence([w.word, 500, w.word, 1000, w.exampleSentence, 500, w.exampleSentence], accent);
     setPhase('answer');
     setTimeout(() => inputRef.current?.focus(), 50);
   };
@@ -95,11 +102,14 @@ export function Phase1Dictation({ onExit, wordCount = 12 }: Props) {
   return (
     <div className="min-h-dvh flex flex-col px-5 pt-6 pb-8 max-w-lg mx-auto w-full">
       {/* Header */}
-      <div className="flex items-center justify-between mb-5">
-        <button onClick={onExit} className="text-white/60 hover:text-white text-sm">← Exit</button>
-        <div className="text-xs text-white/50 tracking-widest uppercase">Phase 1 · Dictation</div>
-        <div className="text-sm font-mono text-white/80">
-          {idx + 1}/{words.length}
+      <div className="flex items-center justify-between mb-5 gap-2">
+        <button onClick={onExit} className="text-white/60 hover:text-white text-sm shrink-0">← Exit</button>
+        <div className="text-xs text-white/50 tracking-widest uppercase hidden sm:block">Phase 1 · Dictation</div>
+        <div className="flex items-center gap-2 shrink-0">
+          <AccentChip currentlyPlaying={playingAccent ?? undefined} />
+          <div className="text-sm font-mono text-white/80">
+            {idx + 1}/{words.length}
+          </div>
         </div>
       </div>
 

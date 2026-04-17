@@ -1,20 +1,39 @@
 import { championshipWordBank } from '../data/championshipWords';
 import { lessons } from '../data/lessons';
+import { ACCENT_LABELS } from '../data/audioManifest';
+import { useAccent } from '../context/AccentContext';
 
 interface Props {
   onStartChampionship: () => void;
   onStartLearn: () => void;
+  onChangeAccent: () => void;
 }
 
-export function Dashboard({ onStartChampionship, onStartLearn }: Props) {
+export function Dashboard({ onStartChampionship, onStartLearn, onChangeAccent }: Props) {
+  const { pref } = useAccent();
+  const accentInfo = pref === 'shuffle'
+    ? { flag: '🎲', name: 'Shuffle' }
+    : ACCENT_LABELS[pref];
+
   return (
     <div className="min-h-dvh px-5 pt-12 pb-10 max-w-lg mx-auto flex flex-col">
       <header className="mb-10">
-        <div className="flex items-center gap-2 mb-3">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-accent to-blue-600 flex items-center justify-center font-bold">
-            S
+        <div className="flex items-center justify-between mb-3">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-accent to-blue-600 flex items-center justify-center font-bold">
+              S
+            </div>
+            <span className="font-bold tracking-tight">SpellingBoss</span>
           </div>
-          <span className="font-bold tracking-tight">SpellingBoss</span>
+          <button
+            onClick={onChangeAccent}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-bg-800 hover:bg-bg-700 border border-white/10 hover:border-accent/40 text-xs transition"
+            title="Change training accent"
+          >
+            <span className="text-sm leading-none">{accentInfo.flag}</span>
+            <span className="font-medium text-white/90">{accentInfo.name}</span>
+            <span className="text-[10px] text-white/40">change</span>
+          </button>
         </div>
         <h1 className="text-4xl font-bold leading-tight">
           Train for the<br />

@@ -10,3 +10,7 @@ dist-ssr
 !.env.example
 
 .vercel
+
+# GCP creds never commit
+scripts/.gcp-*.json
+scripts/.cache/

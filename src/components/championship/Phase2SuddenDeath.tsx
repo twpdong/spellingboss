@@ -5,6 +5,9 @@ import { useTimer } from '../../hooks/useTimer';
 import { isCorrect } from '../../utils/scoring';
 import { Timer } from '../shared/Timer';
 import { AudioButton } from '../shared/AudioButton';
+import { AccentChip } from '../shared/AccentChip';
+import { useAccent } from '../../context/AccentContext';
+import type { Accent } from '../../data/audioManifest';
 
 interface Props {
   onExit: () => void;
@@ -15,12 +18,14 @@ const HIGHSCORE_KEY = 'spellingboss.phase2.highscore';
 
 export function Phase2SuddenDeath({ onExit }: Props) {
   const { supported, speakSequence, cancel } = useSpeech();
+  const { resolve } = useAccent();
   const pool = useMemo(() => shuffleArray(phase2Bank), []);
   const [idx, setIdx] = useState(0);
   const [input, setInput] = useState('');
   const [phase, setPhase] = useState<'reading' | 'answer' | 'eliminated'>('reading');
   const [survived, setSurvived] = useState(0);
   const [killer, setKiller] = useState<{ word: ChampionshipWord; answer: string } | null>(null);
+  const [playingAccent, setPlayingAccent] = useState<Accent | null>(null);
   const [highScore, setHighScore] = useState<number>(() =>
     Number(localStorage.getItem(HIGHSCORE_KEY) || 0),
   );
@@ -30,7 +35,9 @@ export function Phase2SuddenDeath({ onExit }: Props) {
 
   const readAloud = async (w: ChampionshipWord) => {
     setPhase('reading');
-    await speakSequence([w.word, 600, w.word]);
+    const accent = resolve();
+    setPlayingAccent(accent);
+    await speakSequence([w.word, 600, w.word], accent);
     setPhase('answer');
     setTimeout(() => inputRef.current?.focus(), 50);
   };
@@ -126,10 +133,13 @@ export function Phase2SuddenDeath({ onExit }: Props) {
 
   return (
     <div className="min-h-dvh flex flex-col px-5 pt-6 pb-8 max-w-lg mx-auto w-full">
-      <div className="flex items-center justify-between mb-5">
-        <button onClick={onExit} className="text-white/60 hover:text-white text-sm">← Exit</button>
-        <div className="text-xs text-white/50 tracking-widest uppercase">Phase 2 · Sudden Death</div>
-        <div className="text-xs font-mono text-white/50">HI {highScore}</div>
+      <div className="flex items-center justify-between mb-5 gap-2">
+        <button onClick={onExit} className="text-white/60 hover:text-white text-sm shrink-0">← Exit</button>
+        <div className="text-xs text-white/50 tracking-widest uppercase hidden sm:block">Sudden Death</div>
+        <div className="flex items-center gap-2 shrink-0">
+          <AccentChip currentlyPlaying={playingAccent ?? undefined} />
+          <div className="text-xs font-mono text-white/50">HI {highScore}</div>
+        </div>
       </div>
 
       <Timer remaining={remaining} total={WORD_SECONDS} />

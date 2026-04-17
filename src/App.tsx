@@ -6,14 +6,18 @@ import { Phase2SuddenDeath } from './components/championship/Phase2SuddenDeath';
 import { Phase3SpeedSpell } from './components/championship/Phase3SpeedSpell';
 import { LearnHub, markLessonComplete } from './components/learn/LearnHub';
 import { LessonViewer } from './components/learn/LessonViewer';
+import { AccentPicker } from './components/shared/AccentPicker';
+import { AccentProvider, useAccent } from './context/AccentContext';
 import { lessons, Lesson } from './data/lessons';
 
 type Screen = 'home' | 'championship' | ChampionshipMode | 'learn' | 'lesson';
 
-export default function App() {
+function AppInner() {
   const [screen, setScreen] = useState<Screen>('home');
   const [activeLesson, setActiveLesson] = useState<Lesson | null>(null);
   const [learnRefresh, setLearnRefresh] = useState(0);
+  const [showPickerOverride, setShowPickerOverride] = useState(false);
+  const { configured } = useAccent();
 
   const openLesson = (l: Lesson) => {
     setActiveLesson(l);
@@ -36,35 +40,58 @@ export default function App() {
     if (next) setActiveLesson(next);
   };
 
-  // Championship routes
-  if (screen === 'p1') return <Phase1Dictation onExit={() => setScreen('championship')} />;
-  if (screen === 'p2') return <Phase2SuddenDeath onExit={() => setScreen('championship')} />;
-  if (screen === 'p3') return <Phase3SpeedSpell onExit={() => setScreen('championship')} />;
-
-  if (screen === 'championship')
-    return <ChampionshipHub onSelect={(m) => setScreen(m)} onBack={() => setScreen('home')} />;
-
-  // Learn routes
-  if (screen === 'lesson' && activeLesson) {
-    const idx = lessons.findIndex((l) => l.id === activeLesson.id);
-    return (
-      <LessonViewer
-        lesson={activeLesson}
-        totalLessons={lessons.length}
-        onBack={closeLesson}
-        onPrev={idx > 0 ? () => goLesson(-1) : undefined}
-        onNext={idx < lessons.length - 1 ? () => goLesson(1) : undefined}
-      />
-    );
-  }
-
-  if (screen === 'learn')
-    return <LearnHub onSelect={openLesson} onBack={() => setScreen('home')} refreshKey={learnRefresh} />;
+  // First-visit or explicit reopen → show accent picker
+  const needsPicker = !configured || showPickerOverride;
 
   return (
-    <Dashboard
-      onStartChampionship={() => setScreen('championship')}
-      onStartLearn={() => setScreen('learn')}
-    />
+    <>
+      {screen === 'p1' && <Phase1Dictation onExit={() => setScreen('championship')} />}
+      {screen === 'p2' && <Phase2SuddenDeath onExit={() => setScreen('championship')} />}
+      {screen === 'p3' && <Phase3SpeedSpell onExit={() => setScreen('championship')} />}
+      {screen === 'championship' && (
+        <ChampionshipHub onSelect={(m) => setScreen(m)} onBack={() => setScreen('home')} />
+      )}
+      {screen === 'lesson' && activeLesson && (
+        <LessonViewer
+          lesson={activeLesson}
+          totalLessons={lessons.length}
+          onBack={closeLesson}
+          onPrev={
+            lessons.findIndex((l) => l.id === activeLesson.id) > 0
+              ? () => goLesson(-1)
+              : undefined
+          }
+          onNext={
+            lessons.findIndex((l) => l.id === activeLesson.id) < lessons.length - 1
+              ? () => goLesson(1)
+              : undefined
+          }
+        />
+      )}
+      {screen === 'learn' && (
+        <LearnHub
+          onSelect={openLesson}
+          onBack={() => setScreen('home')}
+          refreshKey={learnRefresh}
+        />
+      )}
+      {screen === 'home' && (
+        <Dashboard
+          onStartChampionship={() => setScreen('championship')}
+          onStartLearn={() => setScreen('learn')}
+          onChangeAccent={() => setShowPickerOverride(true)}
+        />
+      )}
+
+      {needsPicker && <AccentPicker onDone={() => setShowPickerOverride(false)} />}
+    </>
+  );
+}
+
+export default function App() {
+  return (
+    <AccentProvider>
+      <AppInner />
+    </AccentProvider>
   );
 }
